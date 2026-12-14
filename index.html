@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Orphe Recorder v1.14 — 走行データ収録（両足・区間マーカー・4条件の進行・一括保存）</title>
+<title>Orphe Recorder v1.15 — 走行データ収録（両足・区間マーカー・4条件の進行・一括保存）</title>
 <style>
   :root { color-scheme: light dark; }
   body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; line-height: 1.6; }
@@ -103,7 +103,7 @@
 </style>
 </head>
 <body>
-  <h1>Orphe Recorder v1.14</h1>
+  <h1>Orphe Recorder v1.15</h1>
   <p class="sub">走行データ収録（両足L/R・ビープ同期・区間マーカー・CSV保存）。まず診断4行を確認 → 左右を接続 → 収録 → 走る直前に紫・直後に橙。<b>試技Aから音をつくると4条件（無音／自分の音／メトロノーム／凍らせた音）が揃い、順序はアプリが決めて紫を押すだけで切り替わる。</b>全画面フラッシュ＝開始:緑 / 停止:赤 / 区間開始:紫 / 区間終了:橙。動画は緑に光ったコマに合わせる。<br><b>v1.13〜：「紫でメトロノーム」にチェックを入れると、紫で決めた BPM のクリックが鳴り始め、橙で止まる。鳴ったクリックの時刻は全部 meta に残る（ranges[].metro_clicks_epoch_ms）。⚠ 有線イヤホンかスピーカーで（Bluetooth は遅れがばらつく）。</b><br><b>v1.12〜：紫を押す前に「この試技の意識」を書く（紫を押した瞬間にその試技へ記録され、橙で空になる）。橙のあとは「体感」に何行でも書ける。</b><br><b>v1.11〜：URLに <code>?structure</code> を付けると<u>構造モード</u>。音づくり・4条件の進行を隠し、歩数と「開始の様子」を記録する。構造（開始が毎回取れるか・歩数が一定か）を確かめる回に使う。</b><br><b>v1.9〜：収録が終わったら緑の「全部まとめて保存（ZIP）」を1タップ。保存するまで上に赤い警告が出続け、未保存のまま次を始めようとすると止まる。センサのデータが来ていないと紫は押せない。</b></p>
 
   <div id="unsaved"></div>
@@ -882,6 +882,15 @@
        location / document / addEventListener が無い。ブラウザでの挙動は変わらない。 */
     const STRUCTURE_MODE =
       (typeof location !== 'undefined') && /(\?|&)structure(=|&|$)/.test(location.search);
+    // ★v1.15（2026-12-14 Sara「条件の進行とかが残ってる」）：音の実験の部分（音づくり・条件の進行）は
+    //   URL に ?sound を付けたときだけ出す。ふだんの収録（坂道など）では隠す。
+    const SOUND_MODE =
+      (typeof location !== 'undefined') && /(\?|&)sound(=|&|$)/.test(location.search);
+    if (!SOUND_MODE && !STRUCTURE_MODE && typeof addEventListener === 'function') {
+      addEventListener('DOMContentLoaded', function () {
+        for (const id of ['planbar', 'sonbar']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+      });
+    }
     if (STRUCTURE_MODE && typeof addEventListener === 'function') {
       addEventListener('DOMContentLoaded', function () {
         const pb = document.getElementById('planbar'); if (pb) pb.style.display = 'none';
@@ -901,7 +910,7 @@
         sel.appendChild(o);
       });
       $('songen').disabled = rs.length === 0;
-      $('sonbar').style.display = (STRUCTURE_MODE || !rs.length) ? 'none' : 'block';
+      $('sonbar').style.display = (STRUCTURE_MODE || !SOUND_MODE || !rs.length) ? 'none' : 'block';
       if (!rs.length) $('soninfo').textContent = '区間マーカーが無いので作れません';
     }
 
